@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+.nuxt/
+.output/
+dist/
+
+# Logs
+*.log
+npm-debug.log*
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env
+.env
+.env.*
+!.env.example
+
+# Build
+target/
+
+# Test
+coverage/

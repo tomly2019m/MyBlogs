@@ -1,0 +1,38 @@
+{
+  "name": "blog-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "nuxt build",
+    "dev": "nuxt dev",
+    "generate": "nuxt generate",
+    "preview": "nuxt preview",
+    "postinstall": "nuxt prepare"
+  },
+  "dependencies": {
+    "@pinia/nuxt": "^0.5.1",
+    "@vueuse/core": "^10.7.2",
+    "@vueuse/nuxt": "^10.7.2",
+    "highlight.js": "^11.11.1",
+    "katex": "^0.16.27",
+    "markdown-it": "^14.0.0",
+    "markdown-it-anchor": "^9.2.0",
+    "markdown-it-katex": "^2.0.3",
+    "nuxt": "^3.9.3",
+    "pinia": "^2.1.7",
+    "shiki": "^1.0.0",
+    "vue": "^3.4.15",
+    "vue-router": "^4.2.5"
+  },
+  "devDependencies": {
+    "@iconify-json/heroicons": "^1.1.19",
+    "@iconify-json/mdi": "^1.1.64",
+    "@nuxt/devtools": "^1.0.8",
+    "@nuxtjs/color-mode": "^3.3.2",
+    "@nuxtjs/tailwindcss": "^6.11.0",
+    "@tailwindcss/typography": "^0.5.19",
+    "nuxt-icon": "^0.6.8",
+    "typescript": "^5.3.3"
+  }
+}

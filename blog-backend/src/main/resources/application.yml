@@ -1,0 +1,56 @@
+server:
+  port: 8090
+
+spring:
+  application:
+    name: blog-backend
+
+  data:
+    mongodb:
+      uri: mongodb://localhost:27017/blog
+      auto-index-creation: true
+    redis:
+      host: localhost
+      port: 6379
+      password:
+      database: 0
+      timeout: 3000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+          max-wait: -1ms
+
+  cache:
+    type: redis
+    redis:
+      time-to-live: 3600000   # 默认缓存过期时间：1小时
+      cache-null-values: false
+
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+# JWT Configuration
+jwt:
+  secret: your-256-bit-secret-key-here-please-change-in-production-environment
+  expiration: 86400000  # 24 hours in milliseconds
+
+# Logging
+logging:
+  level:
+    root: INFO
+    com.blog: DEBUG
+    org.springframework.data.mongodb: DEBUG
+
+# QWeather API (JWT认证)
+qweather:
+  host: mw4t2bntt2.re.qweatherapi.com
+  kid: K7WKC976NC
+  project-id: 45KX22Q5TW
+  private-key: |
+    -----BEGIN PRIVATE KEY-----
+    MC4CAQAwBQYDK2VwBCIEINzp2/iY/rwN4hzRegh1d1cM5pElSB+N2aRcQV90KRnm
+    -----END PRIVATE KEY-----
