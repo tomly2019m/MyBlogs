@@ -35,14 +35,15 @@
               </div>
 
               <div>
-                <label class="block text-sm font-medium mb-1">内容 (Markdown)</label>
-                <textarea
-                  v-model="form.content"
-                  required
-                  rows="20"
-                  class="input font-mono"
-                  placeholder="请输入文章内容..."
-                />
+                <ClientOnly>
+                  <MarkdownEditor v-model="form.content" :rows="20" />
+                  <template #fallback>
+                    <div>
+                      <label class="block text-sm font-medium mb-1">内容 (Markdown)</label>
+                      <div class="input bg-gray-100 dark:bg-gray-700 animate-pulse h-[500px]"></div>
+                    </div>
+                  </template>
+                </ClientOnly>
               </div>
 
               <div>
