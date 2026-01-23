@@ -50,6 +50,113 @@ export const useApi = () => {
     return data.data
   }
 
+  /**
+   * 下载文件的通用方法 (GET 请求)
+   */
+  const downloadFile = async (url: string, defaultFileName: string) => {
+    const token = useCookie('token').value
+
+    const response = await fetch(`${apiBase}${url}`, {
+      headers: {
+        'Authorization': token ? `Bearer ${token}` : '',
+      },
+    })
+
+    if (!response.ok) {
+      let errorMessage = `下载失败: ${response.status}`
+      try {
+        const errorData = await response.json()
+        if (errorData.message) {
+          errorMessage = errorData.message
+        }
+      } catch {
+        // 忽略解析错误
+      }
+      throw new Error(errorMessage)
+    }
+
+    // 从 Content-Disposition 获取文件名
+    const contentDisposition = response.headers.get('Content-Disposition')
+    let fileName = defaultFileName
+    if (contentDisposition) {
+      const utf8Match = contentDisposition.match(/filename\*=UTF-8''(.+)/i)
+      if (utf8Match) {
+        fileName = decodeURIComponent(utf8Match[1])
+      } else {
+        const match = contentDisposition.match(/filename="?(.+?)"?$/i)
+        if (match) {
+          fileName = match[1]
+        }
+      }
+    }
+
+    // 创建 Blob 并触发下载
+    const blob = await response.blob()
+    const downloadUrl = window.URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = downloadUrl
+    link.download = fileName
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    window.URL.revokeObjectURL(downloadUrl)
+  }
+
+  /**
+   * 下载文件 (POST 请求，带请求体)
+   */
+  const downloadFilePost = async (url: string, body: any, defaultFileName: string) => {
+    const token = useCookie('token').value
+
+    const response = await fetch(`${apiBase}${url}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': token ? `Bearer ${token}` : '',
+      },
+      body: JSON.stringify(body),
+    })
+
+    if (!response.ok) {
+      let errorMessage = `下载失败: ${response.status}`
+      try {
+        const errorData = await response.json()
+        if (errorData.message) {
+          errorMessage = errorData.message
+        }
+      } catch {
+        // 忽略解析错误
+      }
+      throw new Error(errorMessage)
+    }
+
+    // 从 Content-Disposition 获取文件名
+    const contentDisposition = response.headers.get('Content-Disposition')
+    let fileName = defaultFileName
+    if (contentDisposition) {
+      const utf8Match = contentDisposition.match(/filename\*=UTF-8''(.+)/i)
+      if (utf8Match) {
+        fileName = decodeURIComponent(utf8Match[1])
+      } else {
+        const match = contentDisposition.match(/filename="?(.+?)"?$/i)
+        if (match) {
+          fileName = match[1]
+        }
+      }
+    }
+
+    // 创建 Blob 并触发下载
+    const blob = await response.blob()
+    const downloadUrl = window.URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = downloadUrl
+    link.download = fileName
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    window.URL.revokeObjectURL(downloadUrl)
+  }
+
   return {
     // Public APIs
     getArticles: (page = 0, size = 10) =>
@@ -113,6 +220,13 @@ export const useApi = () => {
 
     deleteArticle: (id: string) =>
       fetchApi<void>(`/admin/articles/${id}`, { method: 'DELETE' }),
+
+    // Admin Article Export
+    exportArticle: (id: string) =>
+      downloadFile(`/admin/articles/${id}/export`, 'article.md'),
+
+    exportArticlesBatch: (ids: string[]) =>
+      downloadFilePost('/admin/articles/export-batch', { ids }, 'articles-export.zip'),
 
     // Admin Categories
     getAdminCategories: () =>
