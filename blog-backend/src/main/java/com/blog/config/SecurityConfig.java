@@ -48,6 +48,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/config/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/site-config").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/weather").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/images/**").permitAll()
                         // Auth APIs
                         .requestMatchers("/api/admin/auth/**").permitAll()
                         // Admin APIs - require authentication

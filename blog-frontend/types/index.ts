@@ -85,3 +85,11 @@ export interface SiteConfig {
   authorEmail: string
   github: string
 }
+
+export interface ImageUploadResponse {
+  url: string
+  filename: string
+  originalFilename: string
+  size: number
+  contentType: string
+}

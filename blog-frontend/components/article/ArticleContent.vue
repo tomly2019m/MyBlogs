@@ -1,5 +1,6 @@
 <template>
   <div ref="contentRef" class="prose dark:prose-dark max-w-none" v-html="renderedContent" />
+  <MermaidModal v-model="showMermaidModal" :content="modalContent" />
 </template>
 
 <script setup lang="ts">
@@ -7,12 +8,16 @@ import MarkdownIt from 'markdown-it'
 import anchor from 'markdown-it-anchor'
 import hljs from 'highlight.js'
 import katex from 'katex'
+import mermaid from 'mermaid'
+import MermaidModal from '~/components/common/MermaidModal.vue'
 
 const props = defineProps<{
   content: string
 }>()
 
 const contentRef = ref<HTMLElement | null>(null)
+const showMermaidModal = ref(false)
+const modalContent = ref('')
 
 // 自定义 slugify，保留中文字符
 const slugify = (s: string) => {
@@ -29,6 +34,11 @@ const md = new MarkdownIt({
   highlight: (str: string, lang: string) => {
     // 显示语言标签
     const langLabel = lang ? `<div class="code-lang">${lang}</div>` : ''
+
+    // 如果是 mermaid，直接返回，后续处理
+    if (lang === 'mermaid') {
+      return `<pre class="mermaid"><code>${md.utils.escapeHtml(str)}</code></pre>`
+    }
 
     if (lang && hljs.getLanguage(lang)) {
       try {
@@ -89,6 +99,44 @@ const renderedContent = computed(() => {
   return md.render(contentWithKatex)
 })
 
+// 渲染 Mermaid 图
+const renderMermaidDiagrams = async () => {
+  if (!contentRef.value) return;
+  const mermaidElements = contentRef.value.querySelectorAll('pre.mermaid code');
+  for (const element of mermaidElements) {
+    const content = element.textContent || '';
+    const id = `mermaid-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    const preParent = element.parentElement;
+
+    try {
+       // 确保 mermaid 在客户端被调用
+      if (process.client) {
+        const { svg } = await mermaid.render(id, content);
+        const diagramContainer = document.createElement('div');
+        diagramContainer.className = 'mermaid-diagram cursor-pointer hover:shadow-md transition-shadow duration-200';
+        diagramContainer.title = '点击放大查看';
+        diagramContainer.innerHTML = svg;
+        
+        // 点击放大事件
+        diagramContainer.addEventListener('click', (e) => {
+          e.stopPropagation();
+          modalContent.value = svg;
+          showMermaidModal.value = true;
+        });
+
+        preParent?.parentNode?.replaceChild(diagramContainer, preParent);
+      }
+    } catch (error) {
+      console.error('Mermaid 渲染失败:', error);
+      const errorContainer = document.createElement('div');
+      errorContainer.className = 'mermaid-error';
+      errorContainer.textContent = '图表渲染失败';
+      preParent?.parentNode?.replaceChild(errorContainer, preParent);
+    }
+  }
+};
+
+
 // 添加复制按钮
 const addCopyButtons = () => {
   if (!contentRef.value) return
@@ -147,15 +195,17 @@ const addCopyButtons = () => {
   })
 }
 
-// 监听内容变化，重新添加复制按钮
+// 监听内容变化，重新运行后处理函数
 watch(renderedContent, () => {
   nextTick(() => {
     addCopyButtons()
+    renderMermaidDiagrams()
   })
 })
 
 onMounted(() => {
   addCopyButtons()
+  renderMermaidDiagrams()
 })
 </script>
 
@@ -175,6 +225,28 @@ onMounted(() => {
   @apply bg-gray-900;
   padding: 1rem;
 }
+
+.prose pre.mermaid {
+  /* For server-rendered content, hide the pre block until mermaid renders */
+  display: none;
+}
+
+.prose .mermaid-diagram {
+  @apply flex justify-center items-center my-6;
+  background-color: white;
+  border-radius: 8px;
+  padding: 1rem;
+}
+.dark .prose .mermaid-diagram {
+   /* In dark mode, you might want a different background or styling */
+   /* For now, let's keep it consistent. Adjust if needed. */
+   background-color: #f9fafb; /* A light gray for dark mode */
+}
+
+.prose .mermaid-error {
+  @apply text-red-500 bg-red-100 dark:bg-red-900 dark:text-red-300 p-4 rounded-lg;
+}
+
 
 .prose pre code {
   @apply bg-transparent p-0 text-sm;

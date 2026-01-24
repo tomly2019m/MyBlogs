@@ -38,6 +38,10 @@ jwt:
   secret: your-256-bit-secret-key-here-please-change-in-production-environment
   expiration: 86400000  # 24 hours in milliseconds
 
+# Upload Configuration
+upload:
+  path: uploads/images
+
 # Logging
 logging:
   level:

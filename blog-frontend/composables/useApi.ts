@@ -1,4 +1,4 @@
-import type { ApiResponse, PageData, Article, Category, Comment, LoginResponse, DashboardData, SiteConfig } from '~/types'
+import type { ApiResponse, PageData, Article, Category, Comment, LoginResponse, DashboardData, SiteConfig, ImageUploadResponse } from '~/types'
 
 export const useApi = () => {
   const config = useRuntimeConfig()
@@ -157,6 +157,45 @@ export const useApi = () => {
     window.URL.revokeObjectURL(downloadUrl)
   }
 
+  /**
+   * 上传图片
+   */
+  const uploadImage = async (file: File): Promise<ImageUploadResponse> => {
+    const token = useCookie('token').value
+
+    const formData = new FormData()
+    formData.append('file', file)
+
+    const response = await fetch(`${apiBase}/admin/images/upload`, {
+      method: 'POST',
+      headers: {
+        'Authorization': token ? `Bearer ${token}` : '',
+      },
+      body: formData,
+    })
+
+    if (!response.ok) {
+      let errorMessage = `上传失败: ${response.status}`
+      try {
+        const errorData = await response.json()
+        if (errorData.message) {
+          errorMessage = errorData.message
+        }
+      } catch {
+        // 忽略解析错误
+      }
+      throw new Error(errorMessage)
+    }
+
+    const data: ApiResponse<ImageUploadResponse> = await response.json()
+
+    if (data.code !== 200) {
+      throw new Error(data.message)
+    }
+
+    return data.data
+  }
+
   return {
     // Public APIs
     getArticles: (page = 0, size = 10) =>
@@ -227,6 +266,9 @@ export const useApi = () => {
 
     exportArticlesBatch: (ids: string[]) =>
       downloadFilePost('/admin/articles/export-batch', { ids }, 'articles-export.zip'),
+
+    // Admin Image Upload
+    uploadImage,
 
     // Admin Categories
     getAdminCategories: () =>
