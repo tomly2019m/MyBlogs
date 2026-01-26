@@ -267,8 +267,8 @@ const applyDraft = (draft: any) => {
     isTop: draft.isTop || false,
     tags: draft.tags || [],
   })
-  // 更新初始表单状态
-  initialForm.value = { ...form, tags: [...form.tags] }
+  // 不更新 initialForm，保持为空表单状态
+  // 这样 hasUnsavedChanges 会检测到内容变化，离开时会提示保存草稿
   clearDraft()
 }
 
