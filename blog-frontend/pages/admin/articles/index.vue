@@ -106,8 +106,70 @@
         </tbody>
       </table>
 
-      <div v-if="!articles.length" class="p-8 text-center text-gray-500">
+      <div v-if="!articles.length && !loading" class="p-8 text-center text-gray-500">
         暂无文章
+      </div>
+
+      <div v-if="loading" class="p-8 text-center text-gray-500">
+        <Icon name="heroicons:arrow-path" class="w-6 h-6 animate-spin inline" />
+        加载中...
+      </div>
+    </div>
+
+    <!-- 分页 -->
+    <div v-if="totalPages > 1" class="flex items-center justify-between mt-4">
+      <div class="text-sm text-gray-500">
+        共 {{ totalElements }} 篇文章，第 {{ currentPage + 1 }} / {{ totalPages }} 页
+      </div>
+      <div class="flex gap-2">
+        <button
+          @click="goToPage(0)"
+          :disabled="currentPage === 0"
+          class="btn btn-secondary btn-sm"
+          title="首页"
+        >
+          <Icon name="heroicons:chevron-double-left" class="w-4 h-4" />
+        </button>
+        <button
+          @click="goToPage(currentPage - 1)"
+          :disabled="currentPage === 0"
+          class="btn btn-secondary btn-sm"
+          title="上一页"
+        >
+          <Icon name="heroicons:chevron-left" class="w-4 h-4" />
+        </button>
+
+        <!-- 页码按钮 -->
+        <template v-for="page in visiblePages" :key="page">
+          <span v-if="page === '...'" class="px-2 py-1 text-gray-400">...</span>
+          <button
+            v-else
+            @click="goToPage(page as number)"
+            :class="[
+              'btn btn-sm min-w-[36px]',
+              currentPage === page ? 'btn-primary' : 'btn-secondary'
+            ]"
+          >
+            {{ (page as number) + 1 }}
+          </button>
+        </template>
+
+        <button
+          @click="goToPage(currentPage + 1)"
+          :disabled="currentPage >= totalPages - 1"
+          class="btn btn-secondary btn-sm"
+          title="下一页"
+        >
+          <Icon name="heroicons:chevron-right" class="w-4 h-4" />
+        </button>
+        <button
+          @click="goToPage(totalPages - 1)"
+          :disabled="currentPage >= totalPages - 1"
+          class="btn btn-secondary btn-sm"
+          title="末页"
+        >
+          <Icon name="heroicons:chevron-double-right" class="w-4 h-4" />
+        </button>
       </div>
     </div>
   </div>
@@ -125,6 +187,50 @@ const api = useApi()
 const articles = ref<Article[]>([])
 const selectedIds = ref<string[]>([])
 const exporting = ref(false)
+const loading = ref(false)
+
+// 分页状态
+const currentPage = ref(0)
+const pageSize = ref(10)
+const totalElements = ref(0)
+const totalPages = ref(0)
+
+// 计算可见的页码
+const visiblePages = computed(() => {
+  const pages: (number | string)[] = []
+  const total = totalPages.value
+  const current = currentPage.value
+
+  if (total <= 7) {
+    // 总页数较少，显示全部
+    for (let i = 0; i < total; i++) {
+      pages.push(i)
+    }
+  } else {
+    // 总是显示第一页
+    pages.push(0)
+
+    if (current > 3) {
+      pages.push('...')
+    }
+
+    // 显示当前页附近的页码
+    const start = Math.max(1, current - 1)
+    const end = Math.min(total - 2, current + 1)
+    for (let i = start; i <= end; i++) {
+      pages.push(i)
+    }
+
+    if (current < total - 4) {
+      pages.push('...')
+    }
+
+    // 总是显示最后一页
+    pages.push(total - 1)
+  }
+
+  return pages
+})
 
 // 计算属性：是否全选
 const isAllSelected = computed(() => {
@@ -136,18 +242,30 @@ const isIndeterminate = computed(() => {
   return selectedIds.value.length > 0 && selectedIds.value.length < articles.value.length
 })
 
-const loadArticles = async () => {
+const loadArticles = async (page = 0) => {
+  loading.value = true
   try {
-    const data = await api.getAdminArticles()
+    const data = await api.getAdminArticles(page, pageSize.value)
     articles.value = data?.content || []
+    totalElements.value = data?.totalElements || 0
+    totalPages.value = data?.totalPages || 0
+    currentPage.value = data?.number || 0
     // 重置选择状态
     selectedIds.value = []
   } catch (e) {
     console.error('Failed to load articles:', e)
+  } finally {
+    loading.value = false
   }
 }
 
-onMounted(loadArticles)
+const goToPage = (page: number) => {
+  if (page >= 0 && page < totalPages.value) {
+    loadArticles(page)
+  }
+}
+
+onMounted(() => loadArticles(0))
 
 const formatDate = (dateStr: string) => {
   if (!dateStr) return ''
@@ -206,7 +324,8 @@ const handleDelete = async (id: string) => {
 
   try {
     await api.deleteArticle(id)
-    loadArticles()
+    // 删除后重新加载当前页
+    loadArticles(currentPage.value)
   } catch (e: any) {
     alert(e.message)
   }
