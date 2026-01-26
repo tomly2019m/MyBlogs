@@ -2,10 +2,45 @@
   <div>
     <div class="flex justify-between items-center mb-6">
       <h2 class="text-xl font-semibold">{{ isEdit ? '编辑文章' : '新建文章' }}</h2>
-      <NuxtLink to="/admin/articles" class="btn btn-secondary">
-        返回列表
-      </NuxtLink>
+      <div class="flex items-center gap-4">
+        <span v-if="hasDraft && !isEdit" class="text-sm text-amber-600 dark:text-amber-400">
+          有未保存的草稿
+        </span>
+        <NuxtLink to="/admin/articles" class="btn btn-secondary">
+          返回列表
+        </NuxtLink>
+      </div>
     </div>
+
+    <!-- 草稿确认对话框 -->
+    <Teleport to="body">
+      <div v-if="showDraftDialog" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-md w-full mx-4 shadow-xl">
+          <h3 class="text-lg font-semibold mb-2">{{ draftDialogMode === 'save' ? '保存草稿' : '发现草稿' }}</h3>
+          <p class="text-gray-600 dark:text-gray-400 mb-4">
+            {{ draftDialogMode === 'save'
+              ? '您有未保存的更改，是否保存为草稿？'
+              : '检测到之前未保存的草稿，是否加载？' }}
+          </p>
+          <div class="flex justify-end gap-3">
+            <button
+              type="button"
+              @click="handleDraftDialogCancel"
+              class="btn btn-secondary"
+            >
+              {{ draftDialogMode === 'save' ? '不保存' : '忽略草稿' }}
+            </button>
+            <button
+              type="button"
+              @click="handleDraftDialogConfirm"
+              class="btn btn-primary"
+            >
+              {{ draftDialogMode === 'save' ? '保存草稿' : '加载草稿' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
 
     <form @submit.prevent="handleSubmit" class="space-y-6">
       <div class="grid gap-6 lg:grid-cols-3">
@@ -147,6 +182,8 @@ const api = useApi()
 const articleId = route.params.id as string
 const isEdit = computed(() => articleId && articleId !== 'new')
 
+const DRAFT_KEY = 'article_draft'
+
 const form = reactive({
   title: '',
   slug: '',
@@ -159,9 +196,134 @@ const form = reactive({
   tags: [] as string[],
 })
 
+// 保存初始表单状态用于比较
+const initialForm = ref<typeof form | null>(null)
+
 const submitting = ref(false)
 const categories = ref<Category[]>([])
 const allTags = ref<string[]>([])
+
+// 草稿相关状态
+const showDraftDialog = ref(false)
+const draftDialogMode = ref<'save' | 'load'>('save')
+const hasDraft = ref(false)
+const pendingNavigation = ref<(() => void) | null>(null)
+
+// 检查表单是否有更改
+const hasUnsavedChanges = computed(() => {
+  if (!initialForm.value) return false
+  return (
+    form.title !== initialForm.value.title ||
+    form.slug !== initialForm.value.slug ||
+    form.content !== initialForm.value.content ||
+    form.summary !== initialForm.value.summary ||
+    form.coverImage !== initialForm.value.coverImage ||
+    form.categoryId !== initialForm.value.categoryId ||
+    form.status !== initialForm.value.status ||
+    form.isTop !== initialForm.value.isTop ||
+    JSON.stringify(form.tags) !== JSON.stringify(initialForm.value.tags)
+  )
+})
+
+// 保存草稿到 localStorage
+const saveDraft = () => {
+  const draft = {
+    ...form,
+    savedAt: new Date().toISOString()
+  }
+  localStorage.setItem(DRAFT_KEY, JSON.stringify(draft))
+}
+
+// 从 localStorage 加载草稿
+const loadDraftFromStorage = () => {
+  try {
+    const draftStr = localStorage.getItem(DRAFT_KEY)
+    if (draftStr) {
+      return JSON.parse(draftStr)
+    }
+  } catch (e) {
+    console.error('Failed to load draft:', e)
+  }
+  return null
+}
+
+// 清除草稿
+const clearDraft = () => {
+  localStorage.removeItem(DRAFT_KEY)
+  hasDraft.value = false
+}
+
+// 应用草稿到表单
+const applyDraft = (draft: any) => {
+  Object.assign(form, {
+    title: draft.title || '',
+    slug: draft.slug || '',
+    content: draft.content || '',
+    summary: draft.summary || '',
+    coverImage: draft.coverImage || '',
+    categoryId: draft.categoryId || '',
+    status: draft.status || 'DRAFT',
+    isTop: draft.isTop || false,
+    tags: draft.tags || [],
+  })
+  // 更新初始表单状态
+  initialForm.value = { ...form, tags: [...form.tags] }
+  clearDraft()
+}
+
+// 处理草稿对话框确认
+const handleDraftDialogConfirm = () => {
+  if (draftDialogMode.value === 'save') {
+    saveDraft()
+    showDraftDialog.value = false
+    if (pendingNavigation.value) {
+      pendingNavigation.value()
+      pendingNavigation.value = null
+    }
+  } else {
+    // 加载草稿
+    const draft = loadDraftFromStorage()
+    if (draft) {
+      applyDraft(draft)
+    }
+    showDraftDialog.value = false
+  }
+}
+
+// 处理草稿对话框取消
+const handleDraftDialogCancel = () => {
+  if (draftDialogMode.value === 'save') {
+    // 不保存，直接导航
+    showDraftDialog.value = false
+    if (pendingNavigation.value) {
+      pendingNavigation.value()
+      pendingNavigation.value = null
+    }
+  } else {
+    // 忽略草稿
+    clearDraft()
+    showDraftDialog.value = false
+  }
+}
+
+// 路由离开守卫
+onBeforeRouteLeave((to, from, next) => {
+  // 如果正在显示对话框，阻止导航
+  if (showDraftDialog.value) {
+    next(false)
+    return
+  }
+
+  // 只在新建文章时检查未保存的更改
+  if (!isEdit.value && hasUnsavedChanges.value) {
+    showDraftDialog.value = true
+    draftDialogMode.value = 'save'
+    pendingNavigation.value = () => next()
+    next(false)
+  } else {
+    next()
+  }
+})
 
 // Load categories and tags (client-side only)
 onMounted(async () => {
@@ -196,6 +358,19 @@ onMounted(async () => {
     } catch (e) {
       console.error('Failed to load article:', e)
     }
+    // 设置初始状态
+    initialForm.value = { ...form, tags: [...form.tags] }
+  } else {
+    // 新建文章时检查是否有草稿
+    const draft = loadDraftFromStorage()
+    if (draft) {
+      hasDraft.value = true
+      // 显示加载草稿对话框
+      showDraftDialog.value = true
+      draftDialogMode.value = 'load'
+    }
+    // 设置初始状态为空表单
+    initialForm.value = { ...form, tags: [...form.tags] }
   }
 })
 
@@ -207,6 +382,8 @@ const handleSubmit = async () => {
       await api.updateArticle(articleId, form)
     } else {
       await api.createArticle(form)
+      // 成功创建后清除草稿
+      clearDraft()
     }
 
     router.push('/admin/articles')
