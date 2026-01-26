@@ -1,5 +1,8 @@
 <template>
   <div class="max-w-7xl mx-auto px-4 py-8">
+    <!-- 阅读进度条 -->
+    <ReadingProgress v-if="article" />
+
     <div class="flex gap-8">
       <!-- 左侧边栏目录 -->
       <aside
