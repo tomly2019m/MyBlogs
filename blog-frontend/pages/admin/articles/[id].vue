@@ -24,6 +24,14 @@
           </p>
           <div class="flex justify-end gap-3">
             <button
+              v-if="draftDialogMode === 'save'"
+              type="button"
+              @click="handleDraftDialogDismiss"
+              class="btn btn-ghost"
+            >
+              取消
+            </button>
+            <button
               type="button"
               @click="handleDraftDialogCancel"
               class="btn btn-secondary"
@@ -309,6 +317,12 @@ const handleDraftDialogCancel = () => {
     clearDraft()
     showDraftDialog.value = false
   }
+}
+
+// 处理草稿对话框关闭（取消跳转，继续编辑）
+const handleDraftDialogDismiss = () => {
+  showDraftDialog.value = false
+  pendingRoute.value = null
 }
 
 // 路由离开守卫
