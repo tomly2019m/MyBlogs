@@ -2,6 +2,7 @@ package com.blog.controller.admin;
 
 import com.blog.dto.ArticleRequest;
 import com.blog.dto.ExportRequest;
+import com.blog.repository.ArticleRepository;
 import com.blog.service.ArticleExportService;
 import com.blog.service.ArticleService;
 import com.blog.vo.ApiResponse;
@@ -14,6 +15,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URLEncoder;
@@ -28,12 +30,22 @@ public class AdminArticleController {
 
     private final ArticleService articleService;
     private final ArticleExportService articleExportService;
+    private final ArticleRepository articleRepository;
 
     @GetMapping
     public ApiResponse<Page<ArticleVO>> getAllArticles(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size) {
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) String keyword) {
         PageRequest pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+
+        if (StringUtils.hasText(keyword)) {
+            // 有搜索关键字时执行搜索
+            Page<ArticleVO> result = articleRepository.searchAllByKeyword(keyword, pageable)
+                    .map(articleService::toVO);
+            return ApiResponse.success(result);
+        }
+
         return ApiResponse.success(articleService.getAllArticles(pageable));
     }
 

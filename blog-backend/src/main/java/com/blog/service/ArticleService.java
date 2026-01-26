@@ -1,6 +1,7 @@
 package com.blog.service;
 
 import com.blog.dto.ArticleRequest;
+import com.blog.entity.Article;
 import com.blog.vo.ArticleVO;
 import com.blog.vo.PageVO;
 import org.springframework.data.domain.Page;
@@ -36,4 +37,6 @@ public interface ArticleService {
     Map<String, List<ArticleVO>> getArchives();
 
     void incrementViewCount(String id);
+
+    ArticleVO toVO(Article article);
 }

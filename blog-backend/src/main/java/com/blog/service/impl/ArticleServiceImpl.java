@@ -198,7 +198,8 @@ public class ArticleServiceImpl implements ArticleService {
         article.setIsTop(request.getIsTop());
     }
 
-    private ArticleVO toVO(Article article) {
+    @Override
+    public ArticleVO toVO(Article article) {
         String categoryName = null;
         if (StringUtils.hasText(article.getCategoryId())) {
             categoryName = categoryRepository.findById(article.getCategoryId())

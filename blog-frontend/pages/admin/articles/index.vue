@@ -20,6 +20,34 @@
       </div>
     </div>
 
+    <!-- 搜索框 -->
+    <div class="mb-4">
+      <div class="relative max-w-md">
+        <input
+          v-model="searchKeyword"
+          type="text"
+          placeholder="搜索文章标题、内容、标签..."
+          class="input pl-10"
+          @keyup.enter="handleSearch"
+        />
+        <Icon
+          name="heroicons:magnifying-glass"
+          class="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+        />
+        <button
+          v-if="searchKeyword"
+          @click="clearSearch"
+          class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+        >
+          <Icon name="heroicons:x-mark" class="w-5 h-5" />
+        </button>
+      </div>
+      <div v-if="isSearching" class="mt-2 text-sm text-gray-500">
+        搜索 "{{ currentKeyword }}" 的结果，共 {{ totalElements }} 篇
+        <button @click="clearSearch" class="text-primary-600 hover:underline ml-2">清除搜索</button>
+      </div>
+    </div>
+
     <div class="card overflow-hidden">
       <table class="w-full">
         <thead class="bg-gray-50 dark:bg-gray-700">
@@ -189,6 +217,11 @@ const selectedIds = ref<string[]>([])
 const exporting = ref(false)
 const loading = ref(false)
 
+// 搜索状态
+const searchKeyword = ref('')
+const currentKeyword = ref('')
+const isSearching = computed(() => !!currentKeyword.value)
+
 // 分页状态
 const currentPage = ref(0)
 const pageSize = ref(10)
@@ -242,10 +275,10 @@ const isIndeterminate = computed(() => {
   return selectedIds.value.length > 0 && selectedIds.value.length < articles.value.length
 })
 
-const loadArticles = async (page = 0) => {
+const loadArticles = async (page = 0, keyword?: string) => {
   loading.value = true
   try {
-    const data = await api.getAdminArticles(page, pageSize.value)
+    const data = await api.getAdminArticles(page, pageSize.value, keyword)
     articles.value = data?.content || []
     totalElements.value = data?.totalElements || 0
     totalPages.value = data?.totalPages || 0
@@ -259,9 +292,23 @@ const loadArticles = async (page = 0) => {
   }
 }
 
+// 搜索
+const handleSearch = () => {
+  const keyword = searchKeyword.value.trim()
+  currentKeyword.value = keyword
+  loadArticles(0, keyword || undefined)
+}
+
+// 清除搜索
+const clearSearch = () => {
+  searchKeyword.value = ''
+  currentKeyword.value = ''
+  loadArticles(0)
+}
+
 const goToPage = (page: number) => {
   if (page >= 0 && page < totalPages.value) {
-    loadArticles(page)
+    loadArticles(page, currentKeyword.value || undefined)
   }
 }
 
@@ -324,8 +371,8 @@ const handleDelete = async (id: string) => {
 
   try {
     await api.deleteArticle(id)
-    // 删除后重新加载当前页
-    loadArticles(currentPage.value)
+    // 删除后重新加载当前页，保持搜索状态
+    loadArticles(currentPage.value, currentKeyword.value || undefined)
   } catch (e: any) {
     alert(e.message)
   }

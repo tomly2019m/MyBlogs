@@ -22,6 +22,9 @@ public interface ArticleRepository extends MongoRepository<Article, String> {
     @Query("{ 'status': 'PUBLISHED', '$or': [ { 'title': { '$regex': ?0, '$options': 'i' } }, { 'content': { '$regex': ?0, '$options': 'i' } }, { 'summary': { '$regex': ?0, '$options': 'i' } } ] }")
     Page<Article> searchByKeyword(String keyword, Pageable pageable);
 
+    @Query("{ '$or': [ { 'title': { '$regex': ?0, '$options': 'i' } }, { 'content': { '$regex': ?0, '$options': 'i' } }, { 'summary': { '$regex': ?0, '$options': 'i' } }, { 'tags': { '$regex': ?0, '$options': 'i' } } ] }")
+    Page<Article> searchAllByKeyword(String keyword, Pageable pageable);
+
     List<Article> findByStatusOrderByIsTopDescPublishedAtDesc(Article.ArticleStatus status);
 
     long countByStatus(Article.ArticleStatus status);

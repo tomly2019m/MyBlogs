@@ -245,8 +245,13 @@ export const useApi = () => {
       fetchApi<DashboardData>('/admin/dashboard'),
 
     // Admin Articles
-    getAdminArticles: (page = 0, size = 10) =>
-      fetchApi<PageData<Article>>(`/admin/articles?page=${page}&size=${size}`),
+    getAdminArticles: (page = 0, size = 10, keyword?: string) => {
+      let url = `/admin/articles?page=${page}&size=${size}`
+      if (keyword) {
+        url += `&keyword=${encodeURIComponent(keyword)}`
+      }
+      return fetchApi<PageData<Article>>(url)
+    },
 
     getAdminArticle: (id: string) =>
       fetchApi<Article>(`/admin/articles/${id}`),
