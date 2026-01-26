@@ -412,6 +412,8 @@ const handleSubmit = async () => {
       clearDraft()
     }
 
+    // 跳过路由守卫，不弹出保存草稿提示
+    skipGuard.value = true
     router.push('/admin/articles')
   } catch (e: any) {
     alert(e.message)
