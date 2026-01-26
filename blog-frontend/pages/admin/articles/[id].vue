@@ -207,7 +207,8 @@ const allTags = ref<string[]>([])
 const showDraftDialog = ref(false)
 const draftDialogMode = ref<'save' | 'load'>('save')
 const hasDraft = ref(false)
-const pendingNavigation = ref<(() => void) | null>(null)
+const pendingRoute = ref<string | null>(null)
+const skipGuard = ref(false)
 
 // 检查表单是否有更改
 const hasUnsavedChanges = computed(() => {
@@ -276,9 +277,11 @@ const handleDraftDialogConfirm = () => {
   if (draftDialogMode.value === 'save') {
     saveDraft()
     showDraftDialog.value = false
-    if (pendingNavigation.value) {
-      pendingNavigation.value()
-      pendingNavigation.value = null
+    if (pendingRoute.value) {
+      const route = pendingRoute.value
+      pendingRoute.value = null
+      skipGuard.value = true
+      router.push(route)
     }
   } else {
     // 加载草稿
@@ -295,9 +298,11 @@ const handleDraftDialogCancel = () => {
   if (draftDialogMode.value === 'save') {
     // 不保存，直接导航
     showDraftDialog.value = false
-    if (pendingNavigation.value) {
-      pendingNavigation.value()
-      pendingNavigation.value = null
+    if (pendingRoute.value) {
+      const route = pendingRoute.value
+      pendingRoute.value = null
+      skipGuard.value = true
+      router.push(route)
     }
   } else {
     // 忽略草稿
@@ -308,6 +313,13 @@ const handleDraftDialogCancel = () => {
 
 // 路由离开守卫
 onBeforeRouteLeave((to, from, next) => {
+  // 如果设置了跳过守卫，直接通过
+  if (skipGuard.value) {
+    skipGuard.value = false
+    next()
+    return
+  }
+
   // 如果正在显示对话框，阻止导航
   if (showDraftDialog.value) {
     next(false)
@@ -318,7 +330,7 @@ onBeforeRouteLeave((to, from, next) => {
   if (!isEdit.value && hasUnsavedChanges.value) {
     showDraftDialog.value = true
     draftDialogMode.value = 'save'
-    pendingNavigation.value = () => next()
+    pendingRoute.value = to.fullPath
     next(false)
   } else {
     next()
